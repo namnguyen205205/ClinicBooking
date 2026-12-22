@@ -22,6 +22,9 @@ public class Appointment {
     private String patientName;
     private String patientPhone;
     private String relationship;
+    private String patientGender;
+    private Date patientDob;
+    private String patientMedicalHistory;
     private String doctorName;
     private String specialtyName;
     private String roomNumber;
@@ -82,6 +85,35 @@ public class Appointment {
     public String getRelationship() { return relationship; }
     public void setRelationship(String relationship) { this.relationship = relationship; }
 
+    public String getPatientGender() { return patientGender; }
+    public void setPatientGender(String patientGender) { this.patientGender = patientGender; }
+
+    public Date getPatientDob() { return patientDob; }
+    public void setPatientDob(Date patientDob) { this.patientDob = patientDob; }
+
+    public String getPatientMedicalHistory() { return patientMedicalHistory; }
+    public void setPatientMedicalHistory(String patientMedicalHistory) { this.patientMedicalHistory = patientMedicalHistory; }
+
+    public String getRelationshipLabel() {
+        if (relationship == null) return "Bản thân";
+        return switch (relationship) {
+            case "SELF" -> "Bản thân";
+            case "PARENT" -> "Bố / Mẹ";
+            case "CHILD" -> "Con cái";
+            case "SPOUSE" -> "Vợ / Chồng";
+            default -> "Người thân";
+        };
+    }
+
+    public String getPatientGenderLabel() {
+        if (patientGender == null) return "Chưa rõ";
+        return switch (patientGender) {
+            case "MALE" -> "Nam";
+            case "FEMALE" -> "Nữ";
+            default -> "Khác";
+        };
+    }
+
     public String getDoctorName() { return doctorName; }
     public void setDoctorName(String doctorName) { this.doctorName = doctorName; }
 
@@ -110,14 +142,14 @@ public class Appointment {
     public void setHasRecord(boolean hasRecord) { this.hasRecord = hasRecord; }
 
     public String getStatusBadgeClass() {
-        if (status == null) return "bg-secondary";
+        if (status == null) return "status-badge status-neutral";
         return switch (status) {
-            case "PENDING" -> "bg-warning text-dark";
-            case "CONFIRMED" -> "bg-info text-dark";
-            case "CHECKED_IN" -> "bg-primary";
-            case "COMPLETED" -> "bg-success";
-            case "CANCELLED" -> "bg-danger";
-            default -> "bg-secondary";
+            case "PENDING" -> "status-badge status-pending";
+            case "CONFIRMED" -> "status-badge status-confirmed";
+            case "CHECKED_IN" -> "status-badge status-checkedin";
+            case "COMPLETED" -> "status-badge status-completed";
+            case "CANCELLED" -> "status-badge status-cancelled";
+            default -> "status-badge status-neutral";
         };
     }
 
@@ -125,9 +157,9 @@ public class Appointment {
         if (status == null) return "";
         return switch (status) {
             case "PENDING" -> "Chờ xác nhận";
-            case "CONFIRMED" -> "Đã xác nhận";
-            case "CHECKED_IN" -> "Đã Check-in";
-            case "COMPLETED" -> "Đã hoàn thành";
+            case "CONFIRMED" -> "Đã đặt hẹn";
+            case "CHECKED_IN" -> "Chờ vào khám";
+            case "COMPLETED" -> "Đã khám xong";
             case "CANCELLED" -> "Đã hủy";
             default -> status;
         };

@@ -5,11 +5,11 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DBContext {
-    private static final String URL =
-        "jdbc:mysql://localhost:3306/clinic_booking?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh&characterEncoding=UTF-8";
-    private static final String USER = "root";
-    // Doi mat khau MySQL dung voi may cua ban (XAMPP mac dinh de "")
-    private static final String PASS = "123456";
+    private static String setting(String name, String fallback) {
+        String value = System.getProperty(name);
+        if (value == null) value = System.getenv(name);
+        return value == null ? fallback : value;
+    }
 
     static {
         try {
@@ -20,7 +20,10 @@ public class DBContext {
     }
 
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASS);
+        String url = setting("CLINIC_DB_URL", "jdbc:mysql://localhost:3306/clinic_booking?serverTimezone=Asia/Ho_Chi_Minh&characterEncoding=UTF-8&connectTimeout=5000&socketTimeout=15000");
+        String password = setting("CLINIC_DB_PASSWORD", null);
+        if (password == null) throw new SQLException("Chưa cấu hình CLINIC_DB_PASSWORD trong biến môi trường hoặc VM arguments.");
+        return DriverManager.getConnection(url, setting("CLINIC_DB_USER", "root"), password);
     }
 
     public static void main(String[] args) {

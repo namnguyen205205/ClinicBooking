@@ -20,7 +20,13 @@ public class LoginServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
-        String email = req.getParameter("email");
+        String email;
+        try { email = util.Validation.email(req.getParameter("email")); }
+        catch (IllegalArgumentException e) {
+            req.setAttribute("error", e.getMessage());
+            doGet(req, resp);
+            return;
+        }
         String password = req.getParameter("password");
 
         User user = userDAO.login(email, password);
@@ -31,13 +37,24 @@ public class LoginServlet extends HttpServlet {
         }
 
         HttpSession session = req.getSession();
+        String afterLogin = (String) session.getAttribute("afterLoginPath");
+        session.removeAttribute("afterLoginPath");
+        req.changeSessionId();
+        session.setAttribute("csrfToken", filter.SecurityFilter.newToken());
+        session.setMaxInactiveInterval(30 * 60);
         session.setAttribute("currentUser", user);
 
         String ctx = req.getContextPath();
         switch (user.getRole()) {
             case "ADMIN" -> resp.sendRedirect(ctx + "/admin/dashboard");
             case "DOCTOR" -> resp.sendRedirect(ctx + "/doctor/schedule");
-            default -> resp.sendRedirect(ctx + "/home");
+            default -> {
+                if (afterLogin != null && afterLogin.startsWith("/patient/") && !afterLogin.contains("//")) {
+                    resp.sendRedirect(ctx + afterLogin);
+                } else {
+                    resp.sendRedirect(ctx + "/home");
+                }
+            }
         }
     }
 }

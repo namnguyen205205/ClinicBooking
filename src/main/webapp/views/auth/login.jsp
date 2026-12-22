@@ -1,51 +1,61 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<jsp:include page="/views/common/header.jsp"><jsp:param name="title" value="Đăng nhập - ClinicCare"/></jsp:include>
+<jsp:include page="/views/common/header.jsp"><jsp:param name="title" value="Đăng nhập · Phòng khám Minh Tâm"/></jsp:include>
 
-<div class="row justify-content-center my-4">
-    <div class="col-md-5 col-lg-4">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <div class="text-center mb-4">
-                    <div class="brand-icon mx-auto mb-2" style="width: 48px; height: 48px; font-size: 1.5rem;">
-                        <i class="bi bi-heart-pulse-fill"></i>
-                    </div>
-                    <h4 class="fw-bold mb-1">Chào mừng trở lại</h4>
-                    <p class="text-muted small mb-0">Đăng nhập hệ thống ClinicCare</p>
+<div class="row justify-content-center my-3">
+    <div class="col-md-6 col-lg-4">
+        <div class="card p-4">
+            <h1 class="h5 fw-bold mb-1" style="color:#143247;">Đăng nhập hệ thống</h1>
+            <p class="text-muted small mb-3">Dành cho bệnh nhân đặt khám và nhân sự phòng khám</p>
+
+            <c:if test="${param.registered == '1'}">
+                <div class="alert alert-success small py-2">Đã tạo tài khoản thành công. Mời bạn đăng nhập.</div>
+            </c:if>
+            <c:if test="${not empty error}">
+                <div class="alert alert-danger small py-2"><c:out value="${error}"/></div>
+            </c:if>
+
+            <form action="${pageContext.request.contextPath}/login" method="post" id="loginForm">
+                <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                <div class="mb-3">
+                    <label class="form-label" for="loginEmail">Địa chỉ Email</label>
+                    <input autocomplete="username" type="email" id="loginEmail" name="email" class="form-control" required placeholder="vidu@gmail.com">
                 </div>
-
-                <c:if test="${param.registered == '1'}">
-                    <div class="alert alert-success small">Đăng ký thành công! Vui lòng đăng nhập.</div>
-                </c:if>
-                <c:if test="${not empty error}">
-                    <div class="alert alert-danger small"><c:out value="${error}"/></div>
-                </c:if>
-
-                <form action="${pageContext.request.contextPath}/login" method="post">
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Email</label>
-                        <input type="email" name="email" class="form-control" required placeholder="patient@clinic.vn">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Mật khẩu</label>
-                        <input type="password" name="password" class="form-control" required placeholder="••••••••">
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100 py-2">Đăng nhập</button>
-                </form>
-
-                <div class="mt-4 p-3 rounded-3 small" style="background-color: #f0fdfa; border: 1px solid #ccfbf1;">
-                    <div class="fw-bold text-primary mb-1"><i class="bi bi-info-circle me-1"></i>Tài khoản test (Pass: <code>123456</code>)</div>
-                    <div class="text-muted">• Bệnh nhân: <code>patient@clinic.vn</code></div>
-                    <div class="text-muted">• Bác sĩ: <code>bs.an@clinic.vn</code></div>
-                    <div class="text-muted">• Admin: <code>admin@clinic.vn</code></div>
+                <div class="mb-3">
+                    <label class="form-label" for="loginPass">Mật khẩu</label>
+                    <input autocomplete="current-password" type="password" id="loginPass" name="password" class="form-control" required>
                 </div>
+                <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
+            </form>
 
-                <p class="text-center mt-3 mb-0 small text-muted">
-                    Chưa có tài khoản? <a href="${pageContext.request.contextPath}/register" class="fw-semibold text-decoration-none">Đăng ký ngay</a>
-                </p>
-            </div>
+            <p class="text-center mt-3 mb-0 small text-muted">
+                Chưa có tài khoản bệnh nhân?
+                <a href="${pageContext.request.contextPath}/register" class="fw-semibold text-decoration-none">Đăng ký tại đây</a>
+            </p>
+
+            <details class="mt-3 pt-2 border-top small text-muted">
+                <summary class="fw-medium" style="cursor:pointer;">Tài khoản mẫu (phục vụ chấm đồ án)</summary>
+                <div class="mt-2 d-flex flex-column gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-secondary text-start" onclick="fillDemo('patient@clinic.vn')">
+                        Bệnh nhân: <code>patient@clinic.vn</code> / <code>123456</code>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary text-start" onclick="fillDemo('bs.an@clinic.vn')">
+                        Bác sĩ Nội: <code>bs.an@clinic.vn</code> / <code>123456</code>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary text-start" onclick="fillDemo('admin@clinic.vn')">
+                        Lễ tân / Quản trị: <code>admin@clinic.vn</code> / <code>123456</code>
+                    </button>
+                </div>
+            </details>
         </div>
     </div>
 </div>
+
+<script>
+    function fillDemo(email) {
+        document.getElementById('loginEmail').value = email;
+        document.getElementById('loginPass').value = '123456';
+    }
+</script>
 
 <jsp:include page="/views/common/footer.jsp"/>

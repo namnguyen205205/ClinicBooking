@@ -7,6 +7,30 @@ import java.util.*;
 
 public class InvoiceDAO {
 
+    public Invoice getByAppointmentId(int appointmentId) {
+        String sql = """
+            SELECT inv.*, a.booking_code, a.appointment_date,
+                   p.full_name AS patient_name, du.full_name AS doctor_name, s.name AS specialty_name
+            FROM invoices inv
+            JOIN appointments a ON inv.appointment_id = a.id
+            JOIN patient_profiles p ON a.patient_profile_id = p.id
+            JOIN doctors d ON a.doctor_id = d.id
+            JOIN users du ON d.user_id = du.id
+            JOIN specialties s ON d.specialty_id = s.id
+            WHERE inv.appointment_id = ?
+            """;
+        try (Connection conn = DBContext.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, appointmentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return mapRow(rs);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
     public List<Invoice> getAll() {
         List<Invoice> list = new ArrayList<>();
         String sql = """
@@ -18,28 +42,13 @@ public class InvoiceDAO {
             JOIN doctors d ON a.doctor_id = d.id
             JOIN users du ON d.user_id = du.id
             JOIN specialties s ON d.specialty_id = s.id
-            ORDER BY inv.id DESC
+            ORDER BY FIELD(inv.payment_status, 'UNPAID', 'PAID'), inv.id DESC
             """;
         try (Connection conn = DBContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                Invoice inv = new Invoice();
-                inv.setId(rs.getInt("id"));
-                inv.setAppointmentId(rs.getInt("appointment_id"));
-                inv.setBookingCode(rs.getString("booking_code"));
-                inv.setAppointmentDate(rs.getDate("appointment_date"));
-                inv.setPatientName(rs.getString("patient_name"));
-                inv.setDoctorName(rs.getString("doctor_name"));
-                inv.setSpecialtyName(rs.getString("specialty_name"));
-                inv.setConsultationFee(rs.getLong("consultation_fee"));
-                inv.setServiceFee(rs.getLong("service_fee"));
-                inv.setMedicineFee(rs.getLong("medicine_fee"));
-                inv.setTotalAmount(rs.getLong("total_amount"));
-                inv.setPaymentMethod(rs.getString("payment_method"));
-                inv.setPaymentStatus(rs.getString("payment_status"));
-                inv.setPaidAt(rs.getTimestamp("paid_at"));
-                list.add(inv);
+                list.add(mapRow(rs));
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -47,8 +56,28 @@ public class InvoiceDAO {
         return list;
     }
 
+    private Invoice mapRow(ResultSet rs) throws SQLException {
+        Invoice inv = new Invoice();
+        inv.setId(rs.getInt("id"));
+        inv.setAppointmentId(rs.getInt("appointment_id"));
+        inv.setBookingCode(rs.getString("booking_code"));
+        inv.setAppointmentDate(rs.getDate("appointment_date"));
+        inv.setPatientName(rs.getString("patient_name"));
+        inv.setDoctorName(rs.getString("doctor_name"));
+        inv.setSpecialtyName(rs.getString("specialty_name"));
+        inv.setConsultationFee(rs.getLong("consultation_fee"));
+        inv.setServiceFee(rs.getLong("service_fee"));
+        inv.setMedicineFee(rs.getLong("medicine_fee"));
+        inv.setTotalAmount(rs.getLong("total_amount"));
+        inv.setPaymentMethod(rs.getString("payment_method"));
+        inv.setPaymentStatus(rs.getString("payment_status"));
+        inv.setPaidAt(rs.getTimestamp("paid_at"));
+        return inv;
+    }
+
     public boolean markPaid(int invoiceId, String paymentMethod) {
-        String sql = "UPDATE invoices SET payment_status = 'PAID', payment_method = ?, paid_at = NOW() WHERE id = ?";
+        if (!java.util.Set.of("CASH", "VIETQR").contains(paymentMethod == null ? "" : paymentMethod)) return false;
+        String sql = "UPDATE invoices SET payment_status = 'PAID', payment_method = ?, paid_at = NOW() WHERE id = ? AND payment_status = 'UNPAID'";
         try (Connection conn = DBContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, paymentMethod);

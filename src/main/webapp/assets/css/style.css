@@ -1,314 +1,485 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
 
 :root {
-    --clinic-primary: #0f766e;
-    --clinic-primary-dark: #115e59;
-    --clinic-primary-light: #14b8a6;
-    --clinic-primary-soft: #f0fdfa;
-    --clinic-primary-tint: #ccfbf1;
-    --clinic-surface: #ffffff;
-    --clinic-bg: #f8fafc;
-    --clinic-border: #e2e8f0;
-    --clinic-text: #0f172a;
-    --clinic-muted: #64748b;
+    --clinic-blue: #1a5678;
+    --clinic-blue-dark: #13415b;
+    --clinic-blue-soft: #eef5f9;
+    --clinic-blue-border: #c6dae6;
+    --clinic-navy: #143247;
+    --clinic-green: #18794e;
+    --clinic-amber: #b45309;
+    --clinic-red: #b91c1c;
 
-    /* Override Bootstrap 5 theme tokens globally */
-    --bs-primary: #0f766e;
-    --bs-primary-rgb: 15, 118, 110;
-    --bs-link-color: #0f766e;
-    --bs-link-hover-color: #115e59;
-    --bs-body-bg: #f8fafc;
-    --bs-body-color: #0f172a;
-    --bs-border-color: #e2e8f0;
+    --clinic-bg: #f3f5f8;
+    --clinic-surface: #ffffff;
+    --clinic-subtle: #f8fafc;
+    --clinic-border: #d8e0e8;
+    --clinic-border-light: #e7edf3;
+    --clinic-text: #1e293b;
+    --clinic-muted: #5b6777;
+
+    --bs-primary: #1a5678;
+    --bs-primary-rgb: 26, 86, 120;
+    --bs-success: #18794e;
+    --bs-success-rgb: 24, 121, 78;
+    --bs-danger: #b91c1c;
+    --bs-link-color: #1a5678;
+    --bs-link-hover-color: #13415b;
+    --bs-body-bg: #f3f5f8;
+    --bs-body-color: #1e293b;
+    --bs-border-color: #d8e0e8;
 }
 
 body {
-    font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 0.9375rem;
+    line-height: 1.55;
     background-color: var(--clinic-bg);
     color: var(--clinic-text);
     -webkit-font-smoothing: antialiased;
 }
 
-/* ===== Navbar (Clean White Glass) ===== */
+:focus-visible {
+    outline: 2px solid var(--clinic-blue) !important;
+    outline-offset: 2px;
+}
+
+.num, .price-text, td.text-end {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ===== Topbar thông tin phòng khám (cổng bệnh nhân) ===== */
+.clinic-topbar {
+    background-color: var(--clinic-navy);
+    color: #dbe7f0;
+    font-size: 0.8125rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.clinic-topbar a {
+    color: #ffffff;
+    text-decoration: none;
+}
+
+/* ===== Thanh điều hướng Cổng Bệnh nhân / Công khai ===== */
 .navbar-clinic {
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(12px);
+    background-color: #ffffff;
     border-bottom: 1px solid var(--clinic-border);
-    padding-top: 0.7rem;
-    padding-bottom: 0.7rem;
+    padding: 0.55rem 0;
 }
 
-.navbar-clinic .navbar-brand {
-    color: var(--clinic-text);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-}
-
-.brand-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #0f766e, #14b8a6);
-    color: #fff;
+.brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    background-color: var(--clinic-blue);
+    color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.15rem;
-    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
+    font-weight: 700;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.brand-text-main {
+    font-weight: 700;
+    font-size: 1.02rem;
+    color: var(--clinic-navy);
+    line-height: 1.15;
+    display: block;
+}
+
+.brand-text-sub {
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--clinic-muted);
+    display: block;
 }
 
 .navbar-clinic .nav-link {
     color: #334155;
-    font-weight: 600;
-    font-size: 0.92rem;
-    padding: 0.45rem 0.85rem;
-    border-radius: 8px;
-    transition: all 0.16s ease;
+    font-weight: 500;
+    font-size: 0.9rem;
+    padding: 0.45rem 0.75rem !important;
+    border-radius: 6px;
 }
 
 .navbar-clinic .nav-link:hover,
-.navbar-clinic .nav-link:focus {
-    color: var(--clinic-primary);
-    background-color: var(--clinic-primary-soft);
-}
-
-.user-pill {
-    background-color: var(--clinic-primary-soft);
-    border: 1px solid var(--clinic-primary-tint);
-    color: var(--clinic-primary-dark);
-    padding: 0.35rem 0.75rem;
-    border-radius: 999px;
-    font-size: 0.85rem;
+.navbar-clinic .nav-link.active {
+    color: var(--clinic-blue);
+    background-color: var(--clinic-blue-soft);
     font-weight: 600;
 }
 
-/* ===== Buttons ===== */
+/* ===== Thanh điều hướng Nội bộ (Bác sĩ & Quản trị/Lễ tân) ===== */
+.navbar-staff {
+    background-color: var(--clinic-navy);
+    border-bottom: 1px solid #0e2536;
+    padding: 0.5rem 0;
+}
+
+.navbar-staff .brand-mark {
+    background-color: #256f99;
+}
+
+.navbar-staff .brand-text-main {
+    color: #ffffff;
+}
+
+.navbar-staff .brand-text-sub {
+    color: #9fb8cb;
+}
+
+.navbar-staff .nav-link {
+    color: #d6e3ed;
+    font-weight: 500;
+    font-size: 0.88rem;
+    padding: 0.42rem 0.72rem !important;
+    border-radius: 5px;
+}
+
+.navbar-staff .nav-link:hover,
+.navbar-staff .nav-link.active {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.13);
+}
+
+.user-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    background-color: var(--clinic-subtle);
+    border: 1px solid var(--clinic-border);
+    font-size: 0.84rem;
+    color: var(--clinic-text);
+}
+
+.navbar-staff .user-chip {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+/* ===== Khung Panel / Card thực dụng (không bóng màu, không bay lơ lửng) ===== */
+.card, .panel-box {
+    background-color: var(--clinic-surface);
+    border: 1px solid var(--clinic-border);
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.card-header {
+    background-color: var(--clinic-subtle);
+    border-bottom: 1px solid var(--clinic-border);
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    font-size: 0.92rem;
+}
+
+/* ===== Tiêu đề trang & Phân mục ===== */
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--clinic-border);
+}
+
+.page-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--clinic-navy);
+    margin: 0;
+}
+
+.page-subtitle {
+    font-size: 0.86rem;
+    color: var(--clinic-muted);
+    margin: 0.2rem 0 0 0;
+}
+
+.section-heading {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--clinic-navy);
+    margin-bottom: 0.85rem;
+}
+
+/* ===== Nút bấm & Biểu mẫu ===== */
 .btn {
-    border-radius: 10px;
-    font-weight: 600;
-    transition: all 0.18s ease;
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 0.89rem;
+    padding: 0.45rem 0.9rem;
+}
+
+.btn-sm {
+    font-size: 0.82rem;
+    padding: 0.28rem 0.65rem;
+}
+
+.btn-lg {
+    font-size: 0.96rem;
+    padding: 0.6rem 1.2rem;
 }
 
 .btn-primary {
-    background-color: var(--clinic-primary);
-    border-color: var(--clinic-primary);
-    box-shadow: 0 2px 6px rgba(15, 118, 110, 0.22);
+    background-color: var(--clinic-blue);
+    border-color: var(--clinic-blue);
 }
 
-.btn-primary:hover,
-.btn-primary:focus {
-    background-color: var(--clinic-primary-dark);
-    border-color: var(--clinic-primary-dark);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 14px rgba(15, 118, 110, 0.28);
+.btn-primary:hover, .btn-primary:focus {
+    background-color: var(--clinic-blue-dark);
+    border-color: var(--clinic-blue-dark);
 }
 
 .btn-outline-primary {
-    color: var(--clinic-primary);
-    border-color: #99f6e4;
+    color: var(--clinic-blue);
+    border-color: #9abacf;
     background-color: #ffffff;
 }
 
 .btn-outline-primary:hover {
-    background-color: var(--clinic-primary);
-    border-color: var(--clinic-primary);
+    background-color: var(--clinic-blue);
+    border-color: var(--clinic-blue);
     color: #ffffff;
 }
 
-.btn-success {
-    background-color: #059669;
-    border-color: #059669;
-}
-
-.btn-success:hover {
-    background-color: #047857;
-    border-color: #047857;
-}
-
-/* ===== Hero Banner ===== */
-.hero-banner {
-    background: linear-gradient(135deg, #0b4f4a 0%, #0f766e 55%, #0d9488 100%);
-    color: #ffffff;
-    border-radius: 20px;
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 18px 40px -15px rgba(15, 118, 110, 0.45);
-}
-
-.hero-banner::before {
-    content: "";
-    position: absolute;
-    width: 340px;
-    height: 340px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(94, 234, 212, 0.22), transparent 70%);
-    top: -110px;
-    right: -60px;
-    pointer-events: none;
-}
-
-.hero-banner::after {
-    content: "";
-    position: absolute;
-    width: 220px;
-    height: 220px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.1), transparent 70%);
-    bottom: -80px;
-    left: 25%;
-    pointer-events: none;
-}
-
-.hero-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    padding: 0.35rem 0.85rem;
-    border-radius: 999px;
-    font-size: 0.82rem;
+.form-label {
+    font-size: 0.86rem;
     font-weight: 600;
-    margin-bottom: 1rem;
+    color: #334155;
+    margin-bottom: 0.35rem;
 }
 
-.hero-stat-card {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(8px);
-    border-radius: 14px;
-    padding: 1rem 1.2rem;
+.form-control, .form-select {
+    border-radius: 6px;
+    border-color: #c8d3de;
+    font-size: 0.91rem;
+    padding: 0.48rem 0.75rem;
 }
 
-/* ===== Cards & Surfaces ===== */
-.card {
-    background-color: var(--clinic-surface);
-    border: 1px solid var(--clinic-border);
-    border-radius: 16px;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+.form-control:focus, .form-select:focus {
+    border-color: var(--clinic-blue);
+    box-shadow: 0 0 0 3px rgba(26, 86, 120, 0.14);
 }
 
-.card-hover {
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.card-hover:hover {
-    transform: translateY(-4px);
-    border-color: #99f6e4;
-    box-shadow: 0 14px 28px -10px rgba(15, 118, 110, 0.16) !important;
-}
-
-.specialty-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: var(--clinic-primary-soft);
-    color: var(--clinic-primary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.25rem;
-    margin-bottom: 0.75rem;
-}
-
-.doctor-avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #ccfbf1, #e0f2fe);
-    color: var(--clinic-primary-dark);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.35rem;
-    flex-shrink: 0;
-}
-
-/* ===== Forms ===== */
-.form-control,
-.form-select {
-    border-radius: 10px;
-    border-color: #cbd5e1;
-    padding: 0.58rem 0.85rem;
-    font-size: 0.94rem;
-}
-
-.form-control:focus,
-.form-select:focus {
-    border-color: var(--clinic-primary-light);
-    box-shadow: 0 0 0 0.22rem rgba(15, 118, 110, 0.16);
-}
-
-/* ===== Tables ===== */
+/* ===== Bảng dữ liệu chuẩn nghiệp vụ ===== */
 .table {
-    --bs-table-hover-bg: #f8fafc;
+    margin-bottom: 0;
+    --bs-table-hover-bg: #f7fafc;
 }
 
 .table thead th {
-    background-color: #f8fafc;
-    color: var(--clinic-muted);
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    font-weight: 700;
+    background-color: #f4f7fa;
+    color: #475569;
+    font-size: 0.79rem;
+    font-weight: 600;
     border-bottom: 1px solid var(--clinic-border);
-    padding: 0.85rem 1rem;
+    padding: 0.7rem 0.9rem;
+    white-space: nowrap;
 }
 
 .table tbody td {
-    padding: 0.85rem 1rem;
-    border-bottom-color: #f1f5f9;
+    padding: 0.75rem 0.9rem;
+    border-bottom-color: var(--clinic-border-light);
+    vertical-align: middle;
 }
 
-/* ===== Badges & Slots ===== */
-.badge {
+/* ===== Nhãn trạng thái rõ nghĩa (thay badge màu sặc sỡ) ===== */
+.status-badge {
+    display: inline-block;
+    padding: 0.22rem 0.58rem;
+    font-size: 0.78rem;
     font-weight: 600;
-    padding: 0.42em 0.72em;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.status-pending {
+    background-color: #fff7ed;
+    border-color: #fed7aa;
+    color: #9a3412;
+}
+
+.status-confirmed {
+    background-color: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1e40af;
+}
+
+.status-checkedin {
+    background-color: #fef3c7;
+    border-color: #fde68a;
+    color: #92400e;
+}
+
+.status-completed {
+    background-color: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+.status-cancelled {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #64748b;
+}
+
+.status-neutral {
+    background-color: #f1f5f9;
+    border-color: #d8e0e8;
+    color: #475569;
+}
+
+/* ===== Trang chủ: Khung tra cứu thực tế ===== */
+.home-intro-panel {
+    background-color: #ffffff;
+    border: 1px solid var(--clinic-border);
+    border-top: 3px solid var(--clinic-blue);
     border-radius: 8px;
 }
 
-.bg-primary-subtle {
-    background-color: var(--clinic-primary-soft) !important;
-    color: var(--clinic-primary-dark) !important;
+.step-box {
+    background-color: var(--clinic-subtle);
+    border: 1px solid var(--clinic-border-light);
+    border-radius: 6px;
+    padding: 0.85rem 1rem;
+    height: 100%;
 }
 
-.bg-info-subtle {
-    background-color: #e0f2fe !important;
-    color: #0369a1 !important;
-}
-
-.slot-btn {
-    min-width: 122px;
-    padding: 0.48rem 0.75rem;
-    border-radius: 10px;
-    font-weight: 600;
-}
-
-.slot-btn.active-slot {
-    background-color: var(--clinic-primary);
+.step-num {
+    display: inline-flex;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: var(--clinic-blue);
     color: #ffffff;
-    border-color: var(--clinic-primary);
-    box-shadow: 0 4px 10px rgba(15, 118, 110, 0.3);
+    font-size: 0.78rem;
+    font-weight: 700;
+    align-items: center;
+    justify-content: center;
+    margin-right: 0.45rem;
 }
 
-/* ===== KPI Cards (Admin Dashboard) ===== */
-.kpi-card {
-    border: 1px solid var(--clinic-border);
-    border-top: 3px solid var(--clinic-primary);
-    border-radius: 16px;
-}
-
-.kpi-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
+.doctor-initials {
+    width: 46px;
+    height: 46px;
+    border-radius: 6px;
+    background-color: var(--clinic-blue-soft);
+    border: 1px solid var(--clinic-blue-border);
+    color: var(--clinic-blue);
+    font-weight: 700;
+    font-size: 0.95rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+/* ===== Khung chọn giờ khám (Ca sáng / Ca chiều) ===== */
+.slot-group-title {
+    font-size: 0.81rem;
+    font-weight: 600;
+    color: var(--clinic-muted);
+    margin-bottom: 0.45rem;
+}
+
+.slot-btn {
+    min-width: 112px;
+    min-height: 38px;
+    border-radius: 5px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    border: 1px solid #bfd0de;
+    background-color: #ffffff;
+    color: var(--clinic-text);
+}
+
+.slot-btn:hover:not(:disabled) {
+    border-color: var(--clinic-blue);
+    color: var(--clinic-blue);
+    background-color: var(--clinic-blue-soft);
+}
+
+.slot-btn.active-slot {
+    background-color: var(--clinic-blue) !important;
+    border-color: var(--clinic-blue) !important;
+    color: #ffffff !important;
+    font-weight: 600;
+}
+
+.slot-btn:disabled {
+    background-color: #f1f5f9;
+    border-color: #e2e8f0;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+/* ===== Phiếu tóm tắt & Thẻ chỉ số vận hành ===== */
+.summary-sticky {
+    position: sticky;
+    top: 82px;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px dashed var(--clinic-border-light);
+    font-size: 0.88rem;
+}
+
+.summary-row:last-child {
+    border-bottom: none;
+}
+
+.stat-strip-item {
+    background-color: #ffffff;
+    border: 1px solid var(--clinic-border);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+}
+
+.stat-label {
+    font-size: 0.8rem;
+    color: var(--clinic-muted);
+    font-weight: 500;
+}
+
+.stat-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--clinic-navy);
+    margin-top: 0.15rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ===== Hộp cảnh báo tiền sử bệnh trên bàn khám ===== */
+.medical-alert-box {
+    background-color: #fffbeb;
+    border: 1px solid #fde68a;
+    border-left: 4px solid #d97706;
+    border-radius: 6px;
+    padding: 0.65rem 0.9rem;
+    font-size: 0.88rem;
+}
+
+/* ===== Phiếu STT in tại quầy ===== */
+.queue-ticket {
+    background-color: #ffffff;
+    border: 1px dashed #64748b;
+    border-radius: 6px;
+    padding: 1.1rem;
 }
 
 /* ===== Footer ===== */
@@ -316,10 +487,23 @@ body {
     background-color: #ffffff;
     border-top: 1px solid var(--clinic-border);
     color: var(--clinic-muted);
+    font-size: 0.85rem;
 }
 
-.section-title {
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: var(--clinic-text);
+@media (max-width: 575.98px) {
+    main.container { padding-left: 12px; padding-right: 12px; }
+    .table { min-width: 600px; }
+    .page-title { font-size: 1.15rem; }
+}
+
+@media print {
+    .no-print, nav, header, footer, .clinic-topbar {
+        display: none !important;
+    }
+    body {
+        background: #ffffff !important;
+    }
+    .queue-ticket {
+        border: 1px solid #000 !important;
+    }
 }

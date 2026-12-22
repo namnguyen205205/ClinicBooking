@@ -15,6 +15,8 @@ public class ReminderSchedulerListener implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent sce) {
+        sce.getServletContext().setAttribute("demoMode", "true".equalsIgnoreCase(System.getenv("CLINIC_DEMO_MODE")));
+        if (!EmailUtil.isConfigured()) return;
         scheduler = Executors.newSingleThreadScheduledExecutor();
         // Chay sau 2 phut khoi dong, lap lai moi 60 phut de nhac lich ngay mai
         scheduler.scheduleAtFixedRate(this::sendTomorrowReminders, 2, 60, TimeUnit.MINUTES);
@@ -53,13 +55,13 @@ public class ReminderSchedulerListener implements ServletContextListener {
                     </ul>
                     <p>Vui lòng mang mã QR đến quầy lễ tân trước 15 phút để check-in.</p>
                     """,
-                    rs.getString("patient_name"),
+                    EmailUtil.escapeHtml(rs.getString("patient_name")),
                     rs.getString("booking_code"),
-                    rs.getString("doctor_name"),
+                    EmailUtil.escapeHtml(rs.getString("doctor_name")),
                     rs.getString("start_t"),
                     rs.getDate("appointment_date")
                 );
-                EmailUtil.sendHtmlEmail(rs.getString("email"), "[ClinicCare] Nhắc lịch khám ngày mai", html);
+                if (!EmailUtil.sendHtmlEmail(rs.getString("email"), "[ClinicCare] Nhắc lịch khám ngày mai", html)) continue;
                 try (PreparedStatement ups = conn.prepareStatement(updateSql)) {
                     ups.setInt(1, id);
                     ups.executeUpdate();
@@ -72,6 +74,7 @@ public class ReminderSchedulerListener implements ServletContextListener {
 
     @Override
     public void contextDestroyed(ServletContextEvent sce) {
+        EmailUtil.shutdown();
         if (scheduler != null) {
             scheduler.shutdownNow();
         }

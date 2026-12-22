@@ -26,7 +26,8 @@ public class BookingServlet extends HttpServlet {
         req.setAttribute("doctors", doctorDAO.getAll());
         req.setAttribute("services", serviceDAO.getAllActive());
         req.setAttribute("selectedDoctorId", req.getParameter("doctorId"));
-        req.setAttribute("today", LocalDate.now().toString());
+        req.setAttribute("today", util.Validation.today().toString());
+        req.setAttribute("maxDate", util.Validation.today().plusDays(90).toString());
         req.getRequestDispatcher("/views/patient/booking.jsp").forward(req, resp);
     }
 
@@ -40,8 +41,8 @@ public class BookingServlet extends HttpServlet {
             int slotId = Integer.parseInt(req.getParameter("slotId"));
             String serviceIdStr = req.getParameter("serviceId");
             Integer serviceId = (serviceIdStr != null && !serviceIdStr.isBlank()) ? Integer.parseInt(serviceIdStr) : null;
-            java.sql.Date apptDate = java.sql.Date.valueOf(req.getParameter("appointmentDate"));
-            String symptoms = req.getParameter("symptoms");
+            java.sql.Date apptDate = java.sql.Date.valueOf(util.Validation.bookingDate(req.getParameter("appointmentDate")));
+            String symptoms = util.Validation.text(req.getParameter("symptoms"), "Triệu chứng", 4000);
 
             if (profileDAO.getByIdAndUser(profileId, user.getId()) == null) {
                 req.setAttribute("error", "Hồ sơ người khám không hợp lệ.");
@@ -52,7 +53,7 @@ public class BookingServlet extends HttpServlet {
             String bookingCode = appointmentDAO.createBooking(
                     user.getId(), profileId, doctorId, serviceId, apptDate, slotId, symptoms);
             if (bookingCode == null) {
-                req.setAttribute("error", "Khung giờ này vừa có người khác đặt. Vui lòng chọn khung giờ khác!");
+                req.setAttribute("error", "Không thể đặt lịch: giờ đã qua/đã kín, bác sĩ không làm việc hoặc dịch vụ không thuộc chuyên khoa. Hãy tải lại khung giờ.");
                 doGet(req, resp);
                 return;
             }
@@ -68,16 +69,22 @@ public class BookingServlet extends HttpServlet {
                 <img src="%s" alt="QR Check-in"/>
                 """,
                 bookingCode,
-                doc != null ? doc.getFullName() : "",
-                doc != null ? doc.getRoomNumber() : "",
+                doc != null ? EmailUtil.escapeHtml(doc.getFullName()) : "",
+                doc != null ? EmailUtil.escapeHtml(doc.getRoomNumber()) : "",
                 apptDate,
                 qrUrl
             );
             EmailUtil.sendHtmlEmailAsync(user.getEmail(), "[ClinicCare] Xác nhận lịch hẹn " + bookingCode, html);
 
             resp.sendRedirect(req.getContextPath() + "/patient/appointments?booked=" + bookingCode);
+        } catch (NumberFormatException e) {
+            req.setAttribute("error", "Vui lòng chọn bác sĩ, ngày khám và khung giờ trước khi gửi đăng ký.");
+            doGet(req, resp);
+        } catch (IllegalArgumentException e) {
+            req.setAttribute("error", e.getMessage());
+            doGet(req, resp);
         } catch (Exception e) {
-            req.setAttribute("error", "Vui lòng chọn đầy đủ bác sĩ, ngày khám và khung giờ.");
+            req.setAttribute("error", "Chưa thể ghi nhận phiếu đặt khám. Vui lòng kiểm tra thông tin và thử lại.");
             doGet(req, resp);
         }
     }

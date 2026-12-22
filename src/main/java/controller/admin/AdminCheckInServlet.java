@@ -14,7 +14,11 @@ public class AdminCheckInServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setAttribute("todayList", appointmentDAO.getAll("CHECKED_IN"));
+        String q = req.getParameter("q");
+        req.setAttribute("q", q);
+        req.setAttribute("todayStr", util.Validation.today().toString());
+        req.setAttribute("waitingArrivalList", appointmentDAO.getTodayForReception("CONFIRMED", q));
+        req.setAttribute("todayList", appointmentDAO.getTodayForReception("CHECKED_IN", null));
         req.getRequestDispatcher("/views/admin/checkin.jsp").forward(req, resp);
     }
 
@@ -23,18 +27,28 @@ public class AdminCheckInServlet extends HttpServlet {
         req.setCharacterEncoding("UTF-8");
         String code = req.getParameter("bookingCode");
         if (code == null || code.isBlank()) {
-            req.setAttribute("error", "Vui lòng nhập hoặc quét mã lịch hẹn.");
+            req.setAttribute("error", "Vui lòng nhập hoặc chọn mã phiếu hẹn cần tiếp nhận.");
         } else {
-            Appointment checked = appointmentDAO.checkInByCode(code);
-            if (checked != null) {
-                req.setAttribute("checkedAppt", checked);
-                req.setAttribute("success", "Check-in thành công! Số thứ tự phòng "
-                        + checked.getRoomNumber() + " là #" + checked.getQueueNumber());
+            String cleanCode = code.trim().toUpperCase();
+            Appointment existing = appointmentDAO.getByBookingCode(cleanCode);
+            if (existing == null) {
+                req.setAttribute("error", "Không tìm thấy phiếu hẹn với mã: " + cleanCode);
+            } else if (!existing.getAppointmentDate().toLocalDate().equals(util.Validation.today())) {
+                req.setAttribute("error", "Phiếu hẹn " + cleanCode + " có ngày khám là "
+                        + existing.getAppointmentDate() + " (chỉ tiếp nhận cấp số cho lịch hẹn đúng ngày hôm nay).");
+            } else if ("CANCELLED".equals(existing.getStatus()) || "COMPLETED".equals(existing.getStatus())) {
+                req.setAttribute("error", "Phiếu hẹn " + cleanCode + " đang ở trạng thái: " + existing.getStatusLabel() + ".");
             } else {
-                req.setAttribute("error", "Không tìm thấy mã lịch hẹn hợp lệ (hoặc lịch đã hủy/hoàn thành): " + code);
+                Appointment checked = appointmentDAO.checkInByCode(cleanCode);
+                if (checked != null) {
+                    req.setAttribute("checkedAppt", checked);
+                    req.setAttribute("success", "Đã tiếp nhận bệnh nhân " + checked.getPatientName()
+                            + " — Số thứ tự #" + checked.getQueueNumber() + " tại phòng " + checked.getRoomNumber());
+                } else {
+                    req.setAttribute("error", "Không thể tiếp nhận mã phiếu: " + cleanCode);
+                }
             }
         }
-        req.setAttribute("todayList", appointmentDAO.getAll("CHECKED_IN"));
-        req.getRequestDispatcher("/views/admin/checkin.jsp").forward(req, resp);
+        doGet(req, resp);
     }
 }

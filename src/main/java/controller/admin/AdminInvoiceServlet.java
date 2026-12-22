@@ -22,7 +22,7 @@ public class AdminInvoiceServlet extends HttpServlet {
         int id = Integer.parseInt(req.getParameter("id"));
         String method = req.getParameter("paymentMethod");
         if (method == null || method.isBlank()) method = "CASH";
-        invoiceDAO.markPaid(id, method);
-        resp.sendRedirect(req.getContextPath() + "/admin/invoices?paid=1");
+        boolean ok = invoiceDAO.markPaid(id, method);
+        resp.sendRedirect(req.getContextPath() + "/admin/invoices?" + (ok ? "paid=1" : "failed=1"));
     }
 }

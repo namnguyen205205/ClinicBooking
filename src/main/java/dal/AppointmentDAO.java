@@ -11,6 +11,7 @@ public class AppointmentDAO {
     private static final String BASE_SELECT = """
         SELECT a.*,
                p.full_name AS patient_name, p.phone AS patient_phone, p.relationship,
+               p.gender AS patient_gender, p.dob AS patient_dob, p.medical_history AS patient_medical_history,
                du.full_name AS doctor_name, s.name AS specialty_name, d.room_number,
                d.consultation_fee,
                sv.name AS service_name, COALESCE(sv.price, 0) AS service_fee,
@@ -28,10 +29,13 @@ public class AppointmentDAO {
 
     public String createBooking(int patientId, int profileId, int doctorId, Integer serviceId,
                                 java.sql.Date appointmentDate, int slotId, String symptoms) {
+        if (appointmentDate == null) return null;
+        util.Validation.bookingDate(appointmentDate.toString());
+        symptoms = util.Validation.text(symptoms, "Triệu chứng", 4000);
         String checkSql = """
             SELECT id FROM appointments
             WHERE doctor_id = ? AND appointment_date = ? AND slot_id = ?
-              AND status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN')
+              AND status <> 'CANCELLED'
             FOR UPDATE
             """;
         String insertSql = """
@@ -43,6 +47,42 @@ public class AppointmentDAO {
         try (Connection conn = DBContext.getConnection()) {
             conn.setAutoCommit(false);
             try {
+                // Serialize reservations on an existing doctor row, including the first booking.
+                if (!lockDoctor(conn, doctorId)) { conn.rollback(); return null; }
+                String eligible = """
+                    SELECT 1 FROM doctors d
+                    JOIN users u ON u.id = d.user_id AND u.status = 1
+                    JOIN specialties sp ON sp.id = d.specialty_id AND sp.status = 1
+                    JOIN patient_profiles p ON p.id = ? AND p.user_id = ?
+                    JOIN time_slots ts ON ts.id = ?
+                    LEFT JOIN doctor_schedules ds ON ds.doctor_id = d.id AND ds.work_date = ?
+                    WHERE d.id = ?
+                      AND (ds.id IS NULL OR (ds.status = 1 AND (ds.shift = 'FULL_DAY' OR ds.shift = ts.shift)))
+                    """;
+                try (PreparedStatement ps = conn.prepareStatement(eligible)) {
+                    ps.setInt(1, profileId); ps.setInt(2, patientId); ps.setInt(3, slotId);
+                    ps.setDate(4, appointmentDate); ps.setInt(5, doctorId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) { conn.rollback(); return null; }
+                    }
+                }
+                try (PreparedStatement ps = conn.prepareStatement("SELECT start_time FROM time_slots WHERE id = ?")) {
+                    ps.setInt(1, slotId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next() || !appointmentDate.toLocalDate().atTime(rs.getTime(1).toLocalTime())
+                                .isAfter(java.time.LocalDateTime.now(util.Validation.CLINIC_ZONE))) {
+                            conn.rollback(); return null;
+                        }
+                    }
+                }
+                if (serviceId != null) {
+                    try (PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM services s JOIN doctors d ON d.specialty_id = s.specialty_id WHERE s.id = ? AND d.id = ? AND s.status = 1")) {
+                        ps.setInt(1, serviceId); ps.setInt(2, doctorId);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next()) { conn.rollback(); return null; }
+                        }
+                    }
+                }
                 try (PreparedStatement checkPs = conn.prepareStatement(checkSql)) {
                     checkPs.setInt(1, doctorId);
                     checkPs.setDate(2, appointmentDate);
@@ -55,8 +95,8 @@ public class AppointmentDAO {
                     }
                 }
 
-                String bookingCode = "CLN" + LocalDate.now().getYear()
-                        + String.format("%04d", new Random().nextInt(9000) + 1000);
+                String datePart = appointmentDate.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("yyMMdd"));
+                String bookingCode = generateReadableCode(conn, datePart);
 
                 try (PreparedStatement insPs = conn.prepareStatement(insertSql)) {
                     insPs.setString(1, bookingCode);
@@ -128,16 +168,70 @@ public class AppointmentDAO {
     }
 
     public List<Appointment> getAll(String statusFilter) {
+        return searchAdmin(statusFilter, null, null);
+    }
+
+    public List<Appointment> searchAdmin(String statusFilter, String keyword, java.sql.Date filterDate) {
         List<Appointment> list = new ArrayList<>();
-        StringBuilder sql = new StringBuilder(BASE_SELECT);
+        StringBuilder sql = new StringBuilder(BASE_SELECT).append(" WHERE 1=1 ");
+        List<Object> params = new ArrayList<>();
+
         if (statusFilter != null && !statusFilter.isBlank()) {
-            sql.append(" WHERE a.status = ? ");
+            sql.append(" AND a.status = ? ");
+            params.add(statusFilter.trim());
         }
-        sql.append(" ORDER BY a.appointment_date DESC, a.id DESC");
+        if (filterDate != null) {
+            sql.append(" AND a.appointment_date = ? ");
+            params.add(filterDate);
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            String kw = "%" + keyword.trim() + "%";
+            sql.append(" AND (a.booking_code LIKE ? OR p.full_name LIKE ? OR p.phone LIKE ? OR du.full_name LIKE ?) ");
+            params.add(kw);
+            params.add(kw);
+            params.add(kw);
+            params.add(kw);
+        }
+        sql.append(" ORDER BY a.appointment_date DESC, ts.start_time ASC, a.id DESC");
+
         try (Connection conn = DBContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql.toString())) {
-            if (statusFilter != null && !statusFilter.isBlank()) {
-                ps.setString(1, statusFilter);
+            for (int i = 0; i < params.size(); i++) {
+                ps.setObject(i + 1, params.get(i));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(mapRow(rs));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public List<Appointment> getTodayForReception(String status, String keyword) {
+        List<Appointment> list = new ArrayList<>();
+        StringBuilder sql = new StringBuilder(BASE_SELECT)
+                .append(" WHERE a.appointment_date = ? AND a.status = ? ");
+        List<Object> params = new ArrayList<>();
+        params.add(java.sql.Date.valueOf(util.Validation.today()));
+        params.add(status);
+
+        if (keyword != null && !keyword.isBlank()) {
+            String kw = "%" + keyword.trim() + "%";
+            sql.append(" AND (a.booking_code LIKE ? OR p.full_name LIKE ? OR p.phone LIKE ?) ");
+            params.add(kw);
+            params.add(kw);
+            params.add(kw);
+        }
+        if ("CHECKED_IN".equals(status)) {
+            sql.append(" ORDER BY d.room_number ASC, COALESCE(a.queue_number, 999) ASC ");
+        } else {
+            sql.append(" ORDER BY ts.start_time ASC, a.id ASC ");
+        }
+        try (Connection conn = DBContext.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                ps.setObject(i + 1, params.get(i));
             }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) list.add(mapRow(rs));
@@ -177,17 +271,35 @@ public class AppointmentDAO {
     }
 
     public boolean cancelByPatient(int appointmentId, int patientId, String reason) {
-        String sql = """
+        String findSql = """
+            SELECT a.appointment_date, ts.start_time
+            FROM appointments a
+            JOIN time_slots ts ON ts.id = a.slot_id
+            WHERE a.id = ? AND a.patient_id = ? AND a.status IN ('PENDING', 'CONFIRMED')
+            """;
+        String updSql = """
             UPDATE appointments
             SET status = 'CANCELLED', cancel_reason = ?
             WHERE id = ? AND patient_id = ? AND status IN ('PENDING', 'CONFIRMED')
             """;
-        try (Connection conn = DBContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, reason);
-            ps.setInt(2, appointmentId);
-            ps.setInt(3, patientId);
-            return ps.executeUpdate() > 0;
+        try (Connection conn = DBContext.getConnection()) {
+            try (PreparedStatement fps = conn.prepareStatement(findSql)) {
+                fps.setInt(1, appointmentId);
+                fps.setInt(2, patientId);
+                try (ResultSet rs = fps.executeQuery()) {
+                    if (!rs.next()) return false;
+                    java.time.LocalDateTime slotStart = rs.getDate(1).toLocalDate().atTime(rs.getTime(2).toLocalTime());
+                    if (!slotStart.isAfter(java.time.LocalDateTime.now(util.Validation.CLINIC_ZONE))) {
+                        return false; // Khong huy lich da qua gio kham
+                    }
+                }
+            }
+            try (PreparedStatement ps = conn.prepareStatement(updSql)) {
+                ps.setString(1, reason);
+                ps.setInt(2, appointmentId);
+                ps.setInt(3, patientId);
+                return ps.executeUpdate() > 0;
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -195,7 +307,8 @@ public class AppointmentDAO {
     }
 
     public boolean updateStatusByAdmin(int appointmentId, String status) {
-        String sql = "UPDATE appointments SET status = ? WHERE id = ?";
+        if (!"CANCELLED".equals(status) && !"CONFIRMED".equals(status)) return false;
+        String sql = "UPDATE appointments SET status = ? WHERE id = ? AND status IN ('PENDING', 'CONFIRMED')";
         try (Connection conn = DBContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, status);
@@ -214,7 +327,16 @@ public class AppointmentDAO {
         String updSql = "UPDATE appointments SET status = 'CHECKED_IN', queue_number = ? WHERE id = ?";
 
         try (Connection conn = DBContext.getConnection()) {
+            // The lookup before locking must not pin an old MAX(queue_number) snapshot.
+            conn.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
             conn.setAutoCommit(false);
+            // Use the same lock order as booking: doctor first, then appointment.
+            try (PreparedStatement owner = conn.prepareStatement("SELECT doctor_id FROM appointments WHERE booking_code = ?")) {
+                owner.setString(1, bookingCode.trim());
+                try (ResultSet rs = owner.executeQuery()) {
+                    if (!rs.next() || !lockDoctor(conn, rs.getInt(1))) { conn.rollback(); return null; }
+                }
+            }
             try (PreparedStatement findPs = conn.prepareStatement(findSql)) {
                 findPs.setString(1, bookingCode.trim());
                 try (ResultSet rs = findPs.executeQuery()) {
@@ -226,6 +348,9 @@ public class AppointmentDAO {
                     int doctorId = rs.getInt("doctor_id");
                     java.sql.Date apptDate = rs.getDate("appointment_date");
                     String st = rs.getString("status");
+                    if (!apptDate.toLocalDate().equals(util.Validation.today())) {
+                        conn.rollback(); return null;
+                    }
 
                     if ("CHECKED_IN".equals(st)) {
                         conn.commit();
@@ -263,6 +388,32 @@ public class AppointmentDAO {
         return null;
     }
 
+    private String generateReadableCode(Connection conn, String datePart) throws SQLException {
+        String chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+        java.security.SecureRandom rnd = new java.security.SecureRandom();
+        for (int attempt = 0; attempt < 10; attempt++) {
+            StringBuilder suffix = new StringBuilder(4);
+            for (int i = 0; i < 4; i++) {
+                suffix.append(chars.charAt(rnd.nextInt(chars.length())));
+            }
+            String candidate = "PK" + datePart + "-" + suffix;
+            try (PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM appointments WHERE booking_code = ?")) {
+                ps.setString(1, candidate);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) return candidate;
+                }
+            }
+        }
+        return "PK" + UUID.randomUUID().toString().replace("-", "").substring(0, 14).toUpperCase(Locale.ROOT);
+    }
+
+    private boolean lockDoctor(Connection conn, int doctorId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT id FROM doctors WHERE id = ? FOR UPDATE")) {
+            ps.setInt(1, doctorId);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
+        }
+    }
+
     private Appointment mapRow(ResultSet rs) throws SQLException {
         Appointment a = new Appointment();
         a.setId(rs.getInt("id"));
@@ -283,6 +434,9 @@ public class AppointmentDAO {
         a.setPatientName(rs.getString("patient_name"));
         a.setPatientPhone(rs.getString("patient_phone"));
         a.setRelationship(rs.getString("relationship"));
+        a.setPatientGender(rs.getString("patient_gender"));
+        a.setPatientDob(rs.getDate("patient_dob"));
+        a.setPatientMedicalHistory(rs.getString("patient_medical_history"));
         a.setDoctorName(rs.getString("doctor_name"));
         a.setSpecialtyName(rs.getString("specialty_name"));
         a.setRoomNumber(rs.getString("room_number"));

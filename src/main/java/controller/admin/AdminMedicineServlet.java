@@ -19,27 +19,38 @@ public class AdminMedicineServlet extends HttpServlet {
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         String action = req.getParameter("action");
-        if ("delete".equals(action)) {
-            medicineDAO.delete(Integer.parseInt(req.getParameter("id")));
-        } else if ("update".equals(action)) {
-            medicineDAO.updateStockAndPrice(
-                Integer.parseInt(req.getParameter("id")),
-                Long.parseLong(req.getParameter("unitPrice")),
-                Integer.parseInt(req.getParameter("stockQuantity"))
-            );
-        } else {
-            Medicine m = new Medicine();
-            m.setCode(req.getParameter("code"));
-            m.setName(req.getParameter("name"));
-            m.setUnit(req.getParameter("unit"));
-            m.setUnitPrice(Long.parseLong(req.getParameter("unitPrice")));
-            m.setStockQuantity(Integer.parseInt(req.getParameter("stockQuantity")));
-            m.setDescription(req.getParameter("description"));
-            medicineDAO.create(m);
+        try {
+            boolean ok;
+            if ("delete".equals(action)) {
+                ok = medicineDAO.delete(Integer.parseInt(req.getParameter("id")));
+            } else if ("update".equals(action)) {
+                ok = medicineDAO.updateStockAndPrice(
+                    Integer.parseInt(req.getParameter("id")),
+                    util.Validation.nonNegative(req.getParameter("unitPrice"), 999999999999L),
+                    (int) util.Validation.nonNegative(req.getParameter("stockQuantity"), 100000000)
+                );
+            } else {
+                Medicine m = new Medicine();
+                m.setCode(util.Validation.text(req.getParameter("code"), "Mã thuốc", 30).toUpperCase());
+                m.setName(util.Validation.text(req.getParameter("name"), "Tên thuốc", 150));
+                m.setUnit(util.Validation.text(req.getParameter("unit"), "Đơn vị tính", 30));
+                m.setUnitPrice(util.Validation.nonNegative(req.getParameter("unitPrice"), 999999999999L));
+                m.setStockQuantity((int) util.Validation.nonNegative(req.getParameter("stockQuantity"), 100000000));
+                m.setDescription(util.Validation.optional(req.getParameter("description"), "Ghi chú công dụng", 255));
+                ok = medicineDAO.create(m);
+                if (!ok) {
+                    req.setAttribute("error", "Mã thuốc " + m.getCode() + " đã tồn tại trong danh mục.");
+                    doGet(req, resp);
+                    return;
+                }
+            }
+            resp.sendRedirect(req.getContextPath() + "/admin/medicines?" + (ok ? "ok=1" : "failed=1"));
+        } catch (IllegalArgumentException e) {
+            req.setAttribute("error", e.getMessage());
+            doGet(req, resp);
         }
-        resp.sendRedirect(req.getContextPath() + "/admin/medicines?ok=1");
     }
 }

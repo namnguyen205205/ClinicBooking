@@ -17,10 +17,11 @@ public class ReviewServlet extends HttpServlet {
         User user = (User) req.getSession().getAttribute("currentUser");
         try {
             int appointmentId = Integer.parseInt(req.getParameter("appointmentId"));
-            int rating = Math.max(1, Math.min(5, Integer.parseInt(req.getParameter("rating"))));
-            String comment = req.getParameter("comment");
-            reviewDAO.createForCompletedAppointment(appointmentId, user.getId(), rating, comment);
-            resp.sendRedirect(req.getContextPath() + "/patient/appointments?reviewed=1");
+            int rating = Integer.parseInt(req.getParameter("rating"));
+            if (rating < 1 || rating > 5) throw new IllegalArgumentException();
+            String comment = util.Validation.optional(req.getParameter("comment"), "Nhận xét", 4000);
+            boolean ok = reviewDAO.createForCompletedAppointment(appointmentId, user.getId(), rating, comment);
+            resp.sendRedirect(req.getContextPath() + "/patient/appointments?" + (ok ? "reviewed=1" : "failed=1"));
         } catch (Exception e) {
             resp.sendRedirect(req.getContextPath() + "/patient/appointments");
         }

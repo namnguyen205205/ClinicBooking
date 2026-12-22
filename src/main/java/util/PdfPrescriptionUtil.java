@@ -15,91 +15,98 @@ import java.util.Locale;
 public class PdfPrescriptionUtil {
 
     public static void writePrescriptionPdf(OutputStream out, Appointment appt, MedicalRecord record) throws Exception {
-        Document doc = new Document(PageSize.A4, 40, 40, 40, 40);
+        Document doc = new Document(PageSize.A4, 42, 42, 38, 40);
         PdfWriter.getInstance(doc, out);
         doc.open();
 
         BaseFont bf = loadUnicodeFont();
-        Font titleFont = new Font(bf, 18, Font.BOLD, new Color(13, 110, 253));
-        Font subTitleFont = new Font(bf, 12, Font.BOLD, Color.DARK_GRAY);
-        Font boldFont = new Font(bf, 11, Font.BOLD);
-        Font normalFont = new Font(bf, 11, Font.NORMAL);
+        Font clinicFont = new Font(bf, 13, Font.BOLD, new Color(20, 50, 71));
+        Font addrFont = new Font(bf, 9, Font.NORMAL, new Color(90, 103, 119));
+        Font titleFont = new Font(bf, 16, Font.BOLD, new Color(20, 50, 71));
+        Font sectionFont = new Font(bf, 11, Font.BOLD, new Color(26, 86, 120));
+        Font boldFont = new Font(bf, 10.5f, Font.BOLD);
+        Font normalFont = new Font(bf, 10.5f, Font.NORMAL);
         Font smallFont = new Font(bf, 9, Font.ITALIC, Color.GRAY);
 
-        Paragraph header = new Paragraph("PHONG KHAM DA KHOA CLINICCARE", titleFont);
-        header.setAlignment(Element.ALIGN_CENTER);
-        doc.add(header);
+        doc.add(new Paragraph("PHÒNG KHÁM ĐA KHOA MINH TÂM", clinicFont));
+        Paragraph addr = new Paragraph("Địa chỉ: 128 Nguyễn Thị Minh Khai, Quận 3, TP.HCM  |  ĐT: (028) 3822 6868", addrFont);
+        addr.setSpacingAfter(14);
+        doc.add(addr);
 
-        Paragraph sub = new Paragraph("PHIEU KET QUA KHAM BENH & DON THUOC", subTitleFont);
-        sub.setAlignment(Element.ALIGN_CENTER);
-        sub.setSpacingAfter(16);
-        doc.add(sub);
+        Paragraph title = new Paragraph("PHIẾU KẾT QUẢ KHÁM & ĐƠN THUỐC", titleFont);
+        title.setAlignment(Element.ALIGN_CENTER);
+        title.setSpacingAfter(14);
+        doc.add(title);
 
         PdfPTable infoTable = new PdfPTable(2);
         infoTable.setWidthPercentage(100);
-        infoTable.setSpacingAfter(12);
-        addInfoCell(infoTable, "Ma lich hen: " + appt.getBookingCode(), boldFont);
-        addInfoCell(infoTable, "Ngay kham: " + appt.getAppointmentDate() + " (" + appt.getSlotLabel() + ")", normalFont);
-        addInfoCell(infoTable, "Benh nhan: " + appt.getPatientName(), boldFont);
-        addInfoCell(infoTable, "So dien thoai: " + (appt.getPatientPhone() != null ? appt.getPatientPhone() : "-"), normalFont);
-        addInfoCell(infoTable, "Bac si kham: " + appt.getDoctorName(), normalFont);
-        addInfoCell(infoTable, "Chuyen khoa / Phong: " + appt.getSpecialtyName() + " - " + appt.getRoomNumber(), normalFont);
+        infoTable.setSpacingAfter(10);
+        addInfoCell(infoTable, "Mã hồ sơ: " + appt.getBookingCode(), boldFont);
+        addInfoCell(infoTable, "Ngày khám: " + appt.getAppointmentDate() + " (" + appt.getSlotLabel() + ")", normalFont);
+        addInfoCell(infoTable, "Họ tên người bệnh: " + appt.getPatientName() + " (" + appt.getPatientGenderLabel() + ")", boldFont);
+        addInfoCell(infoTable, "Điện thoại: " + (appt.getPatientPhone() != null ? appt.getPatientPhone() : "-"), normalFont);
+        addInfoCell(infoTable, "Bác sĩ khám: " + appt.getDoctorName(), normalFont);
+        addInfoCell(infoTable, "Chuyên khoa / Phòng: " + appt.getSpecialtyName() + " - " + appt.getRoomNumber(), normalFont);
         doc.add(infoTable);
 
-        doc.add(new Paragraph("Chan doan: " + record.getDiagnosis(), boldFont));
+        doc.add(new Paragraph("1. Chẩn đoán: " + record.getDiagnosis(), boldFont));
         if (record.getDoctorNotes() != null && !record.getDoctorNotes().isBlank()) {
-            Paragraph notes = new Paragraph("Loi dan bac si: " + record.getDoctorNotes(), normalFont);
+            Paragraph notes = new Paragraph("Lời dặn & Hướng dẫn điều trị: " + record.getDoctorNotes(), normalFont);
             notes.setSpacingBefore(4);
             doc.add(notes);
         }
         if (record.getReExamDate() != null) {
-            Paragraph reExam = new Paragraph("Ngay hen tai kham: " + record.getReExamDate(), boldFont);
+            Paragraph reExam = new Paragraph("Ngày hẹn tái khám: " + record.getReExamDate(), boldFont);
             reExam.setSpacingBefore(4);
             doc.add(reExam);
         }
 
-        Paragraph rxTitle = new Paragraph("CHI TIET DON THUOC", subTitleFont);
+        Paragraph rxTitle = new Paragraph("2. Chỉ định thuốc điều trị", sectionFont);
         rxTitle.setSpacingBefore(14);
         rxTitle.setSpacingAfter(8);
         doc.add(rxTitle);
 
-        NumberFormat vnFormat = NumberFormat.getInstance(new Locale("vi", "VN"));
-        PdfPTable table = new PdfPTable(new float[]{1f, 3.5f, 1.2f, 1.2f, 3.5f, 1.8f});
-        table.setWidthPercentage(100);
-        String[] headers = {"STT", "Ten thuoc", "DVT", "SL", "Lieu dung", "Thanh tien"};
-        for (String h : headers) {
-            PdfPCell cell = new PdfPCell(new Phrase(h, boldFont));
-            cell.setBackgroundColor(new Color(230, 240, 255));
-            cell.setPadding(6);
-            table.addCell(cell);
+        if (record.getItems() == null || record.getItems().isEmpty()) {
+            doc.add(new Paragraph("Không chỉ định thuốc (theo dõi theo hướng dẫn của bác sĩ).", normalFont));
+        } else {
+            NumberFormat vnFormat = NumberFormat.getInstance(new Locale("vi", "VN"));
+            PdfPTable table = new PdfPTable(new float[]{0.9f, 3.6f, 1.1f, 1.0f, 3.6f, 1.8f});
+            table.setWidthPercentage(100);
+            String[] headers = {"STT", "Tên thuốc", "ĐVT", "SL", "Cách dùng", "Thành tiền"};
+            for (String h : headers) {
+                PdfPCell cell = new PdfPCell(new Phrase(h, boldFont));
+                cell.setBackgroundColor(new Color(238, 245, 249));
+                cell.setPadding(6);
+                table.addCell(cell);
+            }
+
+            long totalMed = 0;
+            int idx = 1;
+            for (PrescriptionItem item : record.getItems()) {
+                table.addCell(makeCell(String.valueOf(idx++), normalFont));
+                table.addCell(makeCell(item.getMedicineName(), boldFont));
+                table.addCell(makeCell(item.getUnit(), normalFont));
+                table.addCell(makeCell(String.valueOf(item.getQuantity()), normalFont));
+                table.addCell(makeCell(item.getDosage(), normalFont));
+                table.addCell(makeCell(vnFormat.format(item.getLineTotal()) + " đ", normalFont));
+                totalMed += item.getLineTotal();
+            }
+            doc.add(table);
+
+            Paragraph totalP = new Paragraph("Cộng tiền thuốc: " + vnFormat.format(totalMed) + " đ", boldFont);
+            totalP.setAlignment(Element.ALIGN_RIGHT);
+            totalP.setSpacingBefore(8);
+            doc.add(totalP);
         }
 
-        long totalMed = 0;
-        int idx = 1;
-        for (PrescriptionItem item : record.getItems()) {
-            table.addCell(makeCell(String.valueOf(idx++), normalFont));
-            table.addCell(makeCell(item.getMedicineName(), normalFont));
-            table.addCell(makeCell(item.getUnit(), normalFont));
-            table.addCell(makeCell(String.valueOf(item.getQuantity()), normalFont));
-            table.addCell(makeCell(item.getDosage(), normalFont));
-            table.addCell(makeCell(vnFormat.format(item.getLineTotal()) + " d", normalFont));
-            totalMed += item.getLineTotal();
-        }
-        doc.add(table);
-
-        Paragraph totalP = new Paragraph("Tong tien thuoc: " + vnFormat.format(totalMed) + " VND", boldFont);
-        totalP.setAlignment(Element.ALIGN_RIGHT);
-        totalP.setSpacingBefore(10);
-        doc.add(totalP);
-
-        Paragraph sign = new Paragraph("\nBac si dieu tri\n(Ky va ghi ro ho ten)\n\n" + appt.getDoctorName(), normalFont);
+        Paragraph sign = new Paragraph("\nBác sĩ khám bệnh\n(Ký và ghi rõ họ tên)\n\n\n" + appt.getDoctorName(), normalFont);
         sign.setAlignment(Element.ALIGN_RIGHT);
-        sign.setSpacingBefore(20);
+        sign.setSpacingBefore(18);
         doc.add(sign);
 
-        Paragraph footer = new Paragraph("Cam on quy khach da tin tuong ClinicCare!", smallFont);
+        Paragraph footer = new Paragraph("Khi tái khám vui lòng mang theo phiếu này.", smallFont);
         footer.setAlignment(Element.ALIGN_CENTER);
-        footer.setSpacingBefore(24);
+        footer.setSpacingBefore(22);
         doc.add(footer);
 
         doc.close();

@@ -25,6 +25,17 @@ public class RegisterServlet extends HttpServlet {
         String password = req.getParameter("password");
         String confirm = req.getParameter("confirmPassword");
 
+        try {
+            fullName = util.Validation.text(fullName, "Họ tên", 100);
+            email = util.Validation.email(email);
+            phone = util.Validation.phone(phone);
+            util.PasswordUtil.validateNew(password);
+        } catch (IllegalArgumentException e) {
+            req.setAttribute("error", e.getMessage());
+            doGet(req, resp);
+            return;
+        }
+
         if (password == null || !password.equals(confirm)) {
             req.setAttribute("error", "Mật khẩu xác nhận không khớp.");
             req.getRequestDispatcher("/views/auth/register.jsp").forward(req, resp);

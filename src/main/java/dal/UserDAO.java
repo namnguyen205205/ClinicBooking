@@ -8,13 +8,22 @@ import java.sql.*;
 public class UserDAO {
 
     public User login(String email, String rawPassword) {
-        String sql = "SELECT * FROM users WHERE email = ? AND password_hash = ? AND status = 1";
+        if (email == null || rawPassword == null) return null;
+        String sql = "SELECT * FROM users WHERE email = ? AND status = 1";
         try (Connection conn = DBContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, email);
-            ps.setString(2, PasswordUtil.sha256(rawPassword));
+            ps.setString(1, email.strip().toLowerCase(java.util.Locale.ROOT));
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
+                if (rs.next() && PasswordUtil.verify(rawPassword, rs.getString("password_hash"))) {
+                    if (PasswordUtil.isLegacy(rs.getString("password_hash"))) {
+                        try (PreparedStatement upgrade = conn.prepareStatement(
+                                "UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?")) {
+                            upgrade.setString(1, PasswordUtil.upgrade(rawPassword));
+                            upgrade.setInt(2, rs.getInt("id"));
+                            upgrade.setString(3, rs.getString("password_hash"));
+                            upgrade.executeUpdate();
+                        }
+                    }
                     return mapRow(rs);
                 }
             }
@@ -46,7 +55,7 @@ public class UserDAO {
             try (PreparedStatement psUser = conn.prepareStatement(insertUser, Statement.RETURN_GENERATED_KEYS)) {
                 psUser.setString(1, fullName);
                 psUser.setString(2, email);
-                psUser.setString(3, PasswordUtil.sha256(rawPassword));
+                psUser.setString(3, PasswordUtil.hash(rawPassword));
                 psUser.setString(4, phone);
                 psUser.executeUpdate();
 

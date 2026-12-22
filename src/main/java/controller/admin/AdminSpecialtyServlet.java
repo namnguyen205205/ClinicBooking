@@ -18,20 +18,32 @@ public class AdminSpecialtyServlet extends HttpServlet {
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         String action = req.getParameter("action");
-        if ("delete".equals(action)) {
-            specialtyDAO.delete(Integer.parseInt(req.getParameter("id")));
-        } else if ("update".equals(action)) {
-            specialtyDAO.update(
-                Integer.parseInt(req.getParameter("id")),
-                req.getParameter("name"),
-                req.getParameter("description")
-            );
-        } else {
-            specialtyDAO.create(req.getParameter("name"), req.getParameter("description"));
+        try {
+            boolean ok;
+            if ("delete".equals(action)) {
+                ok = specialtyDAO.delete(Integer.parseInt(req.getParameter("id")));
+            } else if ("update".equals(action)) {
+                ok = specialtyDAO.update(
+                    Integer.parseInt(req.getParameter("id")),
+                    util.Validation.text(req.getParameter("name"), "Tên chuyên khoa", 100),
+                    util.Validation.optional(req.getParameter("description"), "Mô tả", 4000)
+                );
+            } else {
+                String name = util.Validation.text(req.getParameter("name"), "Tên chuyên khoa", 100);
+                ok = specialtyDAO.create(name, util.Validation.optional(req.getParameter("description"), "Mô tả", 4000));
+                if (!ok) {
+                    req.setAttribute("error", "Chuyên khoa \"" + name + "\" đã tồn tại.");
+                    doGet(req, resp);
+                    return;
+                }
+            }
+            resp.sendRedirect(req.getContextPath() + "/admin/specialties?" + (ok ? "ok=1" : "failed=1"));
+        } catch (IllegalArgumentException e) {
+            req.setAttribute("error", e.getMessage());
+            doGet(req, resp);
         }
-        resp.sendRedirect(req.getContextPath() + "/admin/specialties?ok=1");
     }
 }

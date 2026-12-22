@@ -1,5 +1,5 @@
-DROP DATABASE IF EXISTS clinic_booking;
-CREATE DATABASE clinic_booking CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- Fresh installation only. Never drops existing data; existing tables cause an error.
+CREATE DATABASE IF NOT EXISTS clinic_booking CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE clinic_booking;
 
 -- 1. Tai khoan nguoi dung (Benh nhan, Bac si, Admin)

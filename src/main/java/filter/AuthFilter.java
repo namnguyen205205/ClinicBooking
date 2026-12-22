@@ -22,6 +22,14 @@ public class AuthFilter implements Filter {
         String ctx = req.getContextPath();
 
         if (user == null) {
+            if ("GET".equalsIgnoreCase(req.getMethod())) {
+                String servletPath = req.getServletPath();
+                if (servletPath != null && servletPath.startsWith("/patient/")) {
+                    String qs = req.getQueryString();
+                    String target = servletPath + (qs != null && !qs.isBlank() ? "?" + qs : "");
+                    req.getSession(true).setAttribute("afterLoginPath", target);
+                }
+            }
             res.sendRedirect(ctx + "/login");
             return;
         }

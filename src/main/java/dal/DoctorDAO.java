@@ -140,7 +140,7 @@ public class DoctorDAO {
             try (PreparedStatement psU = conn.prepareStatement(insertUser, Statement.RETURN_GENERATED_KEYS)) {
                 psU.setString(1, fullName);
                 psU.setString(2, email);
-                psU.setString(3, PasswordUtil.sha256(rawPassword));
+                psU.setString(3, PasswordUtil.hash(rawPassword));
                 psU.setString(4, phone);
                 psU.executeUpdate();
                 try (ResultSet rs = psU.getGeneratedKeys()) {

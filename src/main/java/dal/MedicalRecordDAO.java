@@ -63,8 +63,22 @@ public class MedicalRecordDAO {
     // Luu benh an + ke don tu kho thuoc + tru ton kho + tao hoa don + hoan tat lich hen trong 1 Transaction
     public boolean completeExamAndCreateInvoice(int appointmentId, String diagnosis, String doctorNotes,
                                                 java.sql.Date reExamDate, List<PrescriptionItem> items) {
+        util.Validation.text(diagnosis, "Chẩn đoán", 4000);
+        util.Validation.optional(doctorNotes, "Lời dặn", 4000);
+        if (reExamDate != null && !reExamDate.toLocalDate().isAfter(util.Validation.today())) return false;
+        if (items != null) {
+            if (items.size() > 50) return false;
+            java.util.Set<Integer> seen = new java.util.HashSet<>();
+            for (PrescriptionItem item : items) {
+                if (item == null || item.getMedicineId() <= 0 || item.getQuantity() <= 0
+                        || item.getQuantity() > 10000 || !seen.add(item.getMedicineId())) return false;
+                util.Validation.text(item.getDosage(), "Cách dùng", 255);
+            }
+            items = new ArrayList<>(items);
+            items.sort(java.util.Comparator.comparingInt(PrescriptionItem::getMedicineId));
+        }
         String insertRecord = "INSERT INTO medical_records (appointment_id, diagnosis, doctor_notes, re_exam_date) VALUES (?, ?, ?, ?)";
-        String getMedSql = "SELECT unit_price, stock_quantity FROM medicines WHERE id = ? FOR UPDATE";
+        String getMedSql = "SELECT unit_price, stock_quantity FROM medicines WHERE id = ? AND status = 1 FOR UPDATE";
         String deductStock = "UPDATE medicines SET stock_quantity = stock_quantity - ? WHERE id = ?";
         String insertItem = "INSERT INTO prescription_items (medical_record_id, medicine_id, quantity, dosage, unit_price) VALUES (?, ?, ?, ?, ?)";
         String feeSql = """
@@ -83,6 +97,12 @@ public class MedicalRecordDAO {
         try (Connection conn = DBContext.getConnection()) {
             conn.setAutoCommit(false);
             try {
+                try (PreparedStatement lock = conn.prepareStatement("SELECT status FROM appointments WHERE id = ? FOR UPDATE")) {
+                    lock.setInt(1, appointmentId);
+                    try (ResultSet rs = lock.executeQuery()) {
+                        if (!rs.next() || !"CHECKED_IN".equals(rs.getString(1))) { conn.rollback(); return false; }
+                    }
+                }
                 int recordId;
                 try (PreparedStatement ps = conn.prepareStatement(insertRecord, Statement.RETURN_GENERATED_KEYS)) {
                     ps.setInt(1, appointmentId);
@@ -106,7 +126,6 @@ public class MedicalRecordDAO {
                 long medicineFee = 0;
                 if (items != null) {
                     for (PrescriptionItem it : items) {
-                        if (it.getMedicineId() <= 0 || it.getQuantity() <= 0) continue;
                         long unitPrice;
                         try (PreparedStatement mps = conn.prepareStatement(getMedSql)) {
                             mps.setInt(1, it.getMedicineId());
@@ -131,7 +150,7 @@ public class MedicalRecordDAO {
                             ips.setLong(5, unitPrice);
                             ips.executeUpdate();
                         }
-                        medicineFee += unitPrice * it.getQuantity();
+                        medicineFee = Math.addExact(medicineFee, Math.multiplyExact(unitPrice, it.getQuantity()));
                     }
                 }
 
@@ -146,7 +165,8 @@ public class MedicalRecordDAO {
                         }
                     }
                 }
-                long totalAmount = consultFee + serviceFee + medicineFee;
+                long totalAmount = Math.addExact(Math.addExact(consultFee, serviceFee), medicineFee);
+                if (totalAmount > 999999999999L) { conn.rollback(); return false; }
 
                 try (PreparedStatement invPs = conn.prepareStatement(insertInvoice)) {
                     invPs.setInt(1, appointmentId);

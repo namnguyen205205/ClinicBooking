@@ -24,12 +24,13 @@ public class MyAppointmentsServlet extends HttpServlet {
         req.setCharacterEncoding("UTF-8");
         User user = (User) req.getSession().getAttribute("currentUser");
         String action = req.getParameter("action");
+        boolean ok = false;
         if ("cancel".equals(action)) {
             int id = Integer.parseInt(req.getParameter("id"));
-            String reason = req.getParameter("reason");
-            appointmentDAO.cancelByPatient(id, user.getId(),
+            String reason = util.Validation.optional(req.getParameter("reason"), "Lý do hủy", 255);
+            ok = appointmentDAO.cancelByPatient(id, user.getId(),
                     (reason == null || reason.isBlank()) ? "Bệnh nhân tự hủy lịch" : reason);
         }
-        resp.sendRedirect(req.getContextPath() + "/patient/appointments?cancelled=1");
+        resp.sendRedirect(req.getContextPath() + "/patient/appointments?" + (ok ? "cancelled=1" : "failed=1"));
     }
 }
